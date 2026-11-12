@@ -35,7 +35,7 @@ fn register_submodule(
         .py()
         .import("sys")?
         .getattr("modules")?
-        .set_item(format!("flama._core.{name}"), &m)?;
+        .set_item(format!("artanis._core.{name}"), &m)?;
     Ok(())
 }
 

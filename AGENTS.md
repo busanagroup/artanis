@@ -86,13 +86,13 @@ Events → EventBus → Redis pub/sub
 
 **ORM Entities** — extend `artanis.sqlentity.sqlorm.Entity`:
 ```python
-from artanis.sqlentity.sqlorm import Entity
-from sqlmodel import Field
-from sqlalchemy import String
 
-class MyEntity(Entity, table=True):
-    __tablename__ = "my_table"
-    myid = Field(String(24), primary_key=True)
+from artanis.sqlentity import fields
+from artanis.sqlentity.indexes import Index, UniqueIndex
+from artanis.sqlentity.sqlorm import Entity
+
+class MyEntity(Entity):    
+    myfield = fields.CharField(max_length=24, label='Company')
 ```
 
 **API Services** — extend `ecf.core.apisvc.APIService` and placed the file at `./ecf/api/`:

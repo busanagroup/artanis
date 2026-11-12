@@ -36,7 +36,7 @@ impl TypeCache {
         let datetime_mod = py.import("datetime")?;
         let dataclasses_mod = py.import("dataclasses")?;
 
-        let (flama_path, flama_url) = py.import("flama.url").map_or_else(
+        let (flama_path, flama_url) = py.import("artanis.asgi.url").map_or_else(
             |_| (None, None),
             |m| {
                 (

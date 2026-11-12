@@ -24,7 +24,6 @@ from artanis.abc.service import StartableService
 from artanis.abc.singleton import Singleton
 from artanis.asgi import types, routing, http, websockets
 from artanis.asgi.components import asgi, validation
-from artanis.asgi.context import Context
 from artanis.asgi.events import Events
 from artanis.asgi.middlewares import MiddlewareStack
 from artanis.asgi.pagination import paginator
@@ -59,7 +58,7 @@ class BaseASGIService(StartableService, Singleton, SyncLock, ObjectLoader):
         self._status = types.AppStatus.NOT_STARTED
         self.schema_library = schema_library
 
-        self._injector = injector.Injector(Context)
+        self._injector = injector.Injector(ASGIContext)
 
         default_components = []
         app_name = config.get_property_value(Configuration.ARTANIS_APP_NAME, '')
@@ -312,3 +311,32 @@ class BaseASGIService(StartableService, Singleton, SyncLock, ObjectLoader):
                 cls.get_class_locker().release()
         return cls.VM_DEFAULT
 
+
+class ASGIContext(injection.Context):
+    types = {
+        "scope": types.Scope,
+        "receive": types.Receive,
+        "send": types.Send,
+        "exc": Exception,
+        "app": BaseASGIService,
+        "route": routing.BaseRoute,
+        "request": http.Request,
+        "response": http.Response,
+        "websocket": websockets.WebSocket,
+        "websocket_message": types.Message,
+        "websocket_encoding": types.Encoding,
+        "websocket_code": types.Code,
+    }
+
+    hashable = (
+        "scope",
+        "receive",
+        "send",
+        "exc",
+        "app",
+        "route",
+        "response",
+        "websocket_message",
+        "websocket_encoding",
+        "websocket_code",
+    )
