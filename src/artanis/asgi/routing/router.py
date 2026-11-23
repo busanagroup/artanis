@@ -17,11 +17,10 @@ import logging
 import typing as t
 
 from artanis import exceptions
-from artanis._core.route_table import Resolution, RouteTable
 from artanis.asgi import types, url
 from artanis.asgi.http import APIErrorResponse
 from artanis.asgi.lifespan import Lifespan
-from artanis.asgi.routing.routes.base import BaseRoute, ResolveResult, ResolveType
+from artanis.asgi.routing.routes.base import BaseRoute
 from artanis.asgi.routing.routes.http import Route
 from artanis.asgi.routing.routes.mount import Mount
 from artanis.asgi.routing.routes.websocket import WebSocketRoute
@@ -34,20 +33,6 @@ if t.TYPE_CHECKING:
 __all__ = ["Router"]
 
 logger = logging.getLogger(__name__)
-
-
-def _parse_resolve_result(raw: t.Any) -> ResolveResult | None:
-    if raw is None:
-        return None
-    if raw[0] == Resolution.MethodNotAllowed:
-        return ResolveResult(type=ResolveType.method_not_allowed, index=raw[1], allowed_methods=tuple(raw[2]))
-    return ResolveResult(
-        type=ResolveType.mount if raw[0] == Resolution.Mount else ResolveType.full,
-        index=raw[1],
-        params=tuple(raw[2]),
-        matched=raw[3],
-        unmatched=raw[4],
-    )
 
 
 class Router:
@@ -70,7 +55,6 @@ class Router:
         self.routes: list[BaseRoute] = [] if routes is None else list(routes)
         self.components = Components(components if components else set())
         self.lifespan = Lifespan(lifespan)
-        self._route_table = RouteTable()
 
         for route in self.routes:
             route._build(self.app)
