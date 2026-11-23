@@ -26,6 +26,7 @@ license = {text = "Proprietary"}
 readme = "README.md"
 repository = "https://github.com/busanagroup/artanis"
 dependencies = [
+    "maturin>=1.8,<2.0",
     "Hypercorn >= 0.18.0",
     "starlette >= 1.3.1",
     "taskiq >= 0.12.6",
@@ -87,9 +88,15 @@ warn_unused_ignores = true
 module =["fastapi.*", "starlette.*", "uvloop.*"]
 ignore_missing_imports = true
 
+[tool.maturin]
+module-name = "artanis._core"
+manifest-path = "lib/core/Cargo.toml"
+python-source = "src"
+features = ["pyo3/extension-module"]
+
 [build-system]
-requires = ["pdm-backend"]
-build-backend = "pdm.backend"
+requires = ["pdm-backend", "maturin>=1.8,<2.0"]
+build-backend = "maturin"
 
 [tool.pyright]
 extraPaths = [".", "src"]

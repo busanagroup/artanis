@@ -9,7 +9,7 @@ Artanis is an enterprise web application platform built as a standardized in-hou
 ## Project Structure
 
 - `src/artanis/` — Core platform: server, config, subsystems, helpers
-- `ecf/tbl/` — ORM entities (SQLModel/SQLAlchemy), auto-loaded on startup
+- `ecf/tbl/` — ORM entities (TortoiseORM), auto-loaded on startup
 - `ecf/bo/` — Business objects
 - `ecf/api/` — API service implementations
 - `ecf/mvc/` — MVC controller implementations
@@ -25,9 +25,9 @@ Business logic lives in `ecf/` (top-level project). The artanis platform, templa
 ## Backend Startup Sequence (`src/artanis/entrypoint.py`)
 
 1. Load config → initialize Redis pool
-2. Apply patches (`patch.py` — SQLModel integration)
+2. Apply patches (`patch.py` — TortoiseORM integration)
 3. Configure DI container (`component/`)
-4. Configure database (asyncpg/PostgreSQL, auto-migrations via `setup_all()`)
+4. Configure database (asyncpg/PostgreSQL)
 5. Load ECF modules: `ecf.tbl.*` (ORM entities), `ecf.bo.*` (business objects)
 6. Run `ecf.core.entrypoint:do_startup()` for app-specific init
 
@@ -58,3 +58,4 @@ Events → EventBus → Redis pub/sub
 - `src/artanis/config.py` — Configuration singleton
 - `src/artanis/taskiq/broker.py` — Task and event brokers
 - `ecf/core/apisvc.py` / `ecf/core/mvcsvc.py` — Service base classes
+

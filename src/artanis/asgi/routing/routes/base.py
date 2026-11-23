@@ -14,6 +14,7 @@
 # This module is part of Artanis Enterprise Platform and is released under
 # the Apache-2.0 License: https://www.apache.org/licenses/LICENSE-2.0
 import abc
+import dataclasses
 import enum
 import functools
 import inspect
@@ -24,13 +25,43 @@ from artanis import concurrency, exceptions
 from artanis.asgi import types, url
 from artanis.asgi.pagination import paginator
 from artanis.asgi.schemas.routing import ParametersDescriptor
+from artanis.asgi.types import Method
 
 if t.TYPE_CHECKING:
     from artanis.asgi.asgibase import BaseASGIService
 
-__all__ = ["BaseEndpointWrapper", "BaseRoute"]
+__all__ = ["BaseEndpointWrapper", "BaseRoute", "ResolveResult", "ResolveType", "RouteTableParams", "ScopeType"]
 
 logger = logging.getLogger(__name__)
+
+
+class ScopeType(enum.IntFlag):
+    http = 0b01
+    websocket = 0b10
+    all = http | websocket
+
+
+@dataclasses.dataclass(frozen=True, slots=True)
+class RouteTableParams:
+    scope_type: ScopeType
+    accept_partial_path: bool = False
+    methods: tuple[Method, ...] | None = None
+
+
+class ResolveType(enum.Enum):
+    full = enum.auto()
+    mount = enum.auto()
+    method_not_allowed = enum.auto()
+
+
+@dataclasses.dataclass(frozen=True, slots=True)
+class ResolveResult:
+    type: ResolveType
+    index: int
+    params: tuple[str, ...] = ()
+    matched: str | None = None
+    unmatched: str | None = None
+    allowed_methods: tuple[Method, ...] | None = None
 
 
 class BaseEndpointWrapper(abc.ABC):
@@ -152,6 +183,11 @@ class BaseRoute(abc.ABC):
         :param send: ASGI send event.
         """
         await concurrency.run(self.app, scope, receive, send)
+
+    @property
+    def _route_table_params(self) -> RouteTableParams:
+        """Configuration for the Rust RouteTable entry."""
+        return RouteTableParams(scope_type=ScopeType(0))
 
     def match(self, scope: types.Scope) -> Match:
         """Check if this route matches with given scope.

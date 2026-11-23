@@ -22,6 +22,8 @@ import typing as t
 import urllib.parse
 import uuid
 
+from artanis._core.url import MatchKind, PathMatcher
+
 T = t.TypeVar("T", bound=int | str | float | decimal.Decimal | uuid.UUID)
 FragmentType = t.Literal["constant", "rest", "str", "int", "float", "decimal", "uuid"]
 
@@ -214,6 +216,8 @@ class Path:
             self._parameters = path._parameters
             self._regex = path._regex
             self._template = path._template
+            self._matcher = path._matcher
+            self._param_order = path._param_order
         else:
             if path != "" and not path.startswith("/"):
                 raise ValueError("Path must starts with '/'")
@@ -234,6 +238,12 @@ class Path:
             self._regex = re.compile(
                 rf"^(?P<__matched__>{starting_slash}{fragments_regex}{trailing_slash})(?P<__unmatched__>.*)$"
             )
+            segments = [
+                (True, f.name, f.type) if isinstance(f, _FragmentParameter) else (False, f.value, "")
+                for f in self._fragments
+            ]
+            self._matcher = PathMatcher(starting_slash != "", trailing_slash != "", segments)
+            self._param_order = [f.name for f in self._fragments if isinstance(f, _FragmentParameter)]
 
     @property
     def parameters(self) -> dict[str, type]:
@@ -244,6 +254,22 @@ class Path:
 
         :param path: Path to match
         :return: Matching result, parameters serialized values and matching parts of the path.
+        """
+
+        result = self._matcher.match_path(str(path))
+        if result is None:
+            return _MatchResult(self.Match.none, None, None, None)
+
+        match_kind, raw_values, matched, unmatched = result
+        return _MatchResult(
+            match=self.Match.partial if match_kind == MatchKind.Partial else self.Match.exact,
+            parameters={
+                name: self._parameters[name].serializer.load(raw_values[i]) for i, name in enumerate(self._param_order)
+            },
+            matched=matched,
+            unmatched=unmatched,
+        )
+
         """
         if (match := self._regex.match(str(path))) is None:
             return _MatchResult(self.Match.none, None, None, None)
@@ -258,6 +284,7 @@ class Path:
             matched=match.group("__matched__") or None,
             unmatched=match.group("__unmatched__") or None,
         )
+        """
 
     def build(self, **params: t.Any) -> _BuildResult:
         """Build a path by completing param placeholders with given values.
