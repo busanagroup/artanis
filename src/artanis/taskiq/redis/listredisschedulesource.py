@@ -22,7 +22,6 @@ from typing import Any
 from redis.asyncio import BlockingConnectionPool, Redis
 from taskiq import ScheduledTask, ScheduleSource
 from taskiq.abc.serializer import TaskiqSerializer
-from taskiq.compat import model_dump, model_validate
 from taskiq.serializers import PickleSerializer
 from typing_extensions import Self
 
@@ -157,12 +156,11 @@ class ListRedisScheduleSource(ScheduleSource):
     async def delete_schedule(self, schedule_id: str) -> None:
         """Delete a schedule from the source."""
         async with Redis(connection_pool=self._connection_pool) as redis:
-            schedule = await redis.getdel(self._get_data_key(schedule_id))
-            if schedule is not None:
+            raw_schedule = await redis.getdel(self._get_data_key(schedule_id))
+            if raw_schedule is not None:
                 logger.debug("Deleting schedule %s", schedule_id)
-                schedule = model_validate(
-                    ScheduledTask,
-                    self._serializer.loadb(schedule),
+                schedule = ScheduledTask.model_validate(
+                    self._serializer.loadb(raw_schedule),
                 )
                 # We need to remove the schedule from the cron or time list.
                 if schedule.cron is not None:
@@ -179,7 +177,7 @@ class ListRedisScheduleSource(ScheduleSource):
             # At first we set data key which contains the schedule data.
             await redis.set(
                 f"{self._prefix}:data:{schedule.schedule_id}",
-                self._serializer.dumpb(model_dump(schedule)),
+                self._serializer.dumpb(schedule.model_dump()),
             )
             # Then we add the schedule to the cron or time list.
             # This is an optimization, so we can get all the schedules
@@ -246,7 +244,7 @@ class ListRedisScheduleSource(ScheduleSource):
                 buffer = buffer[self._buffer_size:]
 
         return [
-            model_validate(ScheduledTask, self._serializer.loadb(schedule))
+            ScheduledTask.model_validate(self._serializer.loadb(schedule))
             for schedule in schedules
             if schedule
         ]

@@ -43,7 +43,7 @@ class cmpdiv(Entity):
     cmdvphn2 = fields.CharField(max_length=32, label='Phone')
     cmdvfax1 = fields.CharField(max_length=32, label='Fax')
     cmdvfax2 = fields.CharField(max_length=32, label='Fax')
-    cmdvxeml = fields.CharField(max_length=64, label='email')
+    cmdvxeml = fields.CharField(max_length=64, label='Email')
     cmdvwurl = fields.CharField(max_length=64, label='URL')
     cmdvlccd = fields.CharField(max_length=3, label='Local Currency')
     cmdvlccn = fields.CharField(max_length=48, label='Local Currency')

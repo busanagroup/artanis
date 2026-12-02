@@ -30,10 +30,9 @@ class MVCModelBinder:
     async def get(self, **kwargs):
         if not kwargs:
             return self.model_class.get_all()
-
         try:
             return await self.model_class.get(**kwargs)
-        except self.model_class.DoesNotExist:
+        except Exception:
             return await self.model_class.filter(**kwargs).first()
 
     async def get_filter(self, **kwargs):
@@ -53,7 +52,6 @@ class MVCModelBinder:
 class MVCDescriptor(Descriptor):
     ...
 
-
 class MVCBaseService(BaseController):
     __config: Configuration
     __label: str
@@ -69,6 +67,13 @@ class MVCBaseService(BaseController):
 
     def __init__(self, *args, **kwargs):
         super().__init__(*args, **kwargs)
+
+    
+
+    @property
+    def has_binder(self) -> bool:
+        return self.__binder is not None
+
 
 
 class MVCService(MVCBaseService):
